@@ -140,21 +140,33 @@ else:
 # ---- Headline numbers ------------------------------------------------------------------------
 beta_sp = rel.loc['Beta', 'vs S&P 500']
 beta_6040 = rel.loc['Beta', 'vs 60/40']
-c1, c2, c3, c4, c5, c6 = st.columns(6)
-c1.metric('Final value of 1 USD', f'{cum["Strategy"].iloc[-1]:.2f}',
-          f'{cum["Strategy"].iloc[-1] - cum["60/40"].iloc[-1]:+.2f} vs 60/40')
-c2.metric('CAGR', f'{perf.loc["CAGR", "Strategy"]:.2%}',
-          f'{perf.loc["CAGR", "Strategy"] - perf.loc["CAGR", "60/40"]:+.2%} vs 60/40')
-c3.metric('Volatility', f'{perf.loc["Volatility", "Strategy"]:.2%}',
-          f'{perf.loc["Volatility", "Strategy"] - perf.loc["Volatility", "60/40"]:+.2%} vs 60/40',
-          delta_color='inverse')
-c4.metric('Sharpe ratio', f'{perf.loc["Sharpe ratio", "Strategy"]:.2f}',
-          f'{perf.loc["Sharpe ratio", "Strategy"] - perf.loc["Sharpe ratio", "60/40"]:+.2f} vs 60/40')
-c5.metric('Beta vs S&P 500', f'{beta_sp:.2f}', 'target < 1: met' if beta_sp < 1 else 'target < 1: missed',
-          delta_color='normal' if beta_sp < 1 else 'inverse')
-c6.metric('Beta vs 60/40', f'{beta_6040:.2f}',
-          'less market risk than the 60/40' if beta_6040 < 1 else 'more market risk than the 60/40',
-          delta_color='off')
+
+
+def headline(b):
+    '''Headline numbers of the strategy, with the difference from benchmark b and the beta against it.'''
+    c1, c2, c3, c4, c5 = st.columns(5)
+    c1.metric('Final value of 1 USD', f'{cum["Strategy"].iloc[-1]:.2f}',
+              f'{cum["Strategy"].iloc[-1] - cum[b].iloc[-1]:+.2f} vs {b} ({cum[b].iloc[-1]:.2f})')
+    c2.metric('CAGR', f'{perf.loc["CAGR", "Strategy"]:.2%}',
+              f'{perf.loc["CAGR", "Strategy"] - perf.loc["CAGR", b]:+.2%} vs {b}')
+    c3.metric('Volatility', f'{perf.loc["Volatility", "Strategy"]:.2%}',
+              f'{perf.loc["Volatility", "Strategy"] - perf.loc["Volatility", b]:+.2%} vs {b}', delta_color='inverse')
+    c4.metric('Sharpe ratio', f'{perf.loc["Sharpe ratio", "Strategy"]:.2f}',
+              f'{perf.loc["Sharpe ratio", "Strategy"] - perf.loc["Sharpe ratio", b]:+.2f} vs {b}')
+    beta = rel.loc['Beta', f'vs {b}']
+    if b == 'S&P 500':
+        c5.metric('Beta vs S&P 500', f'{beta:.2f}', 'target < 1: met' if beta < 1 else 'target < 1: missed',
+                  delta_color='normal' if beta < 1 else 'inverse')
+    else:
+        c5.metric(f'Beta vs {b}', f'{beta:.2f}',
+                  'below 1: less market risk' if beta < 1 else 'above 1: more market risk', delta_color='off')
+
+
+tab_vs6040, tab_vssp = st.tabs(['Comparison with the 60/40', 'Comparison with the S&P 500'])
+with tab_vs6040:
+    headline('60/40')
+with tab_vssp:
+    headline('S&P 500')
 
 # ---- Plain-language summary --------------------------------------------------------------------
 w12 = stress.loc['Worst 12 months (rolling)']
