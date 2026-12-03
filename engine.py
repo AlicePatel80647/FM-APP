@@ -196,10 +196,8 @@ def stress_table(cum):
     out = {}
     if cum.index[0] <= pd.Timestamp(COVID_PEAK):
         out['COVID crash (19 Feb - 23 Mar 2020)'] = cum.loc[COVID_TROUGH] / cum.loc[COVID_PEAK] - 1
-    if cum.index[0].year <= 2022 and cum.index[-1].year >= 2022:
-        before = cum.loc[:'2021']
-        base = before.iloc[-1] if len(before) else cum.iloc[0]
-        out['Year 2022 (inflation and rising rates)'] = cum.loc[:'2022'].iloc[-1] / base - 1
+    if cum.index[0].year <= 2021 and cum.index[-1].year >= 2022:     # full year 2022 inside the sample
+        out['Year 2022 (inflation and rising rates)'] = cum.loc[:'2022'].iloc[-1] / cum.loc[:'2021'].iloc[-1] - 1
     r12 = cum.pct_change(252)
     out['Worst 12 months (rolling)'] = r12.min()
     return pd.DataFrame(out).T, r12.idxmin()

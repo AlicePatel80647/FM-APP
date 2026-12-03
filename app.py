@@ -23,6 +23,12 @@ PRESETS = {  # name: (QQQ, STIP, IAU) in %
     'More defensive (60% protective)': (5, 50, 10),
     'More growth (QQQ 20%)': (20, 30, 5),
 }
+CUSTOM = 'Custom (set with the sliders)'
+
+# Prospectus results with the default settings (notebook run of 1 Dec 2026), used to check that the app reproduces them
+PROSPECTUS = {'CAGR': (0.0960, 4), 'Volatility': (0.0789, 4), 'Sharpe ratio': (0.99, 2),
+              'Max drawdown (daily)': (-0.2019, 4)}
+PROSPECTUS_BETA_SP500 = 0.53
 
 
 # ---- Data and cached calculations ---------------------------------------------------------------
@@ -59,7 +65,14 @@ for k, v in DEFAULTS.items():
 
 
 def apply_preset():
-    st.session_state.spec, st.session_state.tips, st.session_state.gold = PRESETS[st.session_state.preset_choice]
+    if st.session_state.preset_choice in PRESETS:
+        st.session_state.spec, st.session_state.tips, st.session_state.gold = PRESETS[st.session_state.preset_choice]
+
+
+def sync_preset():
+    '''After a slider moves, show the scenario that matches the sliders, or "Custom".'''
+    now = (st.session_state.spec, st.session_state.tips, st.session_state.gold)
+    st.session_state.preset_choice = next((n for n, v in PRESETS.items() if v == now), CUSTOM)
 
 
 def reset_all():
@@ -71,12 +84,12 @@ def reset_all():
 st.sidebar.header('Assumptions')
 st.sidebar.caption('Start from a scenario, then fine-tune with the sliders. Core equity takes whatever is left, '
                    'split 40/30/30 between USMV, SCHD and VIG.')
-st.sidebar.selectbox('Scenario', list(PRESETS), key='preset_choice', on_change=apply_preset)
+st.sidebar.selectbox('Scenario', list(PRESETS) + [CUSTOM], key='preset_choice', on_change=apply_preset)
 st.sidebar.button('Reset to the prospectus settings', on_click=reset_all)
 
-spec = st.sidebar.slider('Speculative equity: QQQ (%)', 0, 30, step=1, key='spec')
-tips = st.sidebar.slider('Short-term TIPS: STIP (%)', 0, 70, step=1, key='tips')
-gold = st.sidebar.slider('Gold: IAU (%)', 0, 20, step=1, key='gold')
+spec = st.sidebar.slider('Speculative equity: QQQ (%)', 0, 30, step=1, key='spec', on_change=sync_preset)
+tips = st.sidebar.slider('Short-term TIPS: STIP (%)', 0, 70, step=1, key='tips', on_change=sync_preset)
+gold = st.sidebar.slider('Gold: IAU (%)', 0, 20, step=1, key='gold', on_change=sync_preset)
 freq_label = st.sidebar.selectbox('Rebalancing', list(E.FREQUENCIES), key='freq')
 cost_bp = st.sidebar.select_slider('Transaction cost (bp, one-way)', [0, 5, 10, 25, 50], key='cost')
 start_year = st.sidebar.selectbox('Start of the backtest', list(range(2012, 2023)), key='start',
@@ -99,17 +112,25 @@ if core < -1e-9:
     st.stop()
 
 try:
-    R = compute(spec, tips, gold, E.FREQUENCIES[freq_label], cost_bp, start_year)
-except Exception as e:  # noqa: BLE001
-    st.error(f'The data could not be downloaded ({e}). Yahoo Finance sometimes limits requests: '
-             'wait a minute and reload the page.')
+    get_data()
+except Exception as e:  # noqa: BLE001 - only download problems are caught here
+    st.error(f'The data could not be downloaded. {e} (Yahoo Finance sometimes limits requests.)')
     st.stop()
+
+R = compute(spec, tips, gold, E.FREQUENCIES[freq_label], cost_bp, start_year)
 
 perf, rel, cum, real, stress = R['perf'], R['rel'], R['cum'], R['real'], R['stress']
 period = f'{R["day0"]:%d %b %Y} - {R["last"]:%d %b %Y}'
 
-if is_default:
-    st.success('These are the prospectus settings: the numbers below match the prospectus and the notebook.')
+matches = (all(abs(round(perf.loc[k, 'Strategy'], d) - v) < 1e-9 for k, (v, d) in PROSPECTUS.items())
+           and abs(round(rel.loc['Beta', 'vs S&P 500'], 2) - PROSPECTUS_BETA_SP500) < 1e-9)
+
+if is_default and matches:
+    st.success('These are the prospectus settings: the numbers below match the prospectus and the notebook '
+               '(CAGR, volatility, Sharpe ratio, maximum drawdown and beta checked).')
+elif is_default:
+    st.warning('These are the prospectus settings, but the data downloaded today differ slightly from those used '
+               'for the prospectus (run of 1 Dec 2026), so some numbers may differ in the last decimal.')
 else:
     st.info('You changed the assumptions, so the numbers below differ from the prospectus portfolio. '
             'Use "Reset to the prospectus settings" in the sidebar to go back.')
