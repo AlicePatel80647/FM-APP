@@ -169,12 +169,19 @@ tab_perf, tab_risk, tab_years, tab_tables = st.tabs(
 with tab_perf:
     fig, ax = plt.subplots(figsize=(11, 4.2))
     for c in PORTS:
-        ax.plot(cum.index, cum[c], color=COLORS[c], lw=2 if c == 'Strategy' else 1.3, label=c)
+        ax.plot(cum.index, cum[c], color=COLORS[c], lw=2 if c == 'Strategy' else 1.3,
+                label='Strategy (your settings)' if c == 'Strategy' and not is_default else c)
+    if not is_default:   # show the prospectus portfolio over the same period for comparison
+        base = compute(DEFAULTS['spec'], DEFAULTS['tips'], DEFAULTS['gold'],
+                       E.FREQUENCIES[DEFAULTS['freq']], cost_bp, start_year)['cum']['Strategy']
+        ax.plot(base.index, base, color=COLORS['Strategy'], lw=1.3, ls='--', alpha=.8, label='Prospectus portfolio')
     ax.axhline(1, color='black', lw=.6); ax.grid(alpha=.3); ax.legend()
     ax.set(ylabel='Value of 1 USD', title=f'Cumulative performance, {period} (all series start at 1, net of costs)')
     st.pyplot(fig, width='stretch')
     st.caption(f'Strategy rebalancing: {freq_label.lower()}; transaction costs {cost_bp} bp one-way. '
-               'The benchmarks are always rebalanced every January, with the same costs.')
+               'The benchmarks are always rebalanced every January, with the same costs.'
+               + ('' if is_default else ' Dashed line: the prospectus portfolio (10/35/5, annual rebalancing) over the '
+                  'same period and with the same costs, to show the effect of your changes.'))
     st.markdown(f'**Returns after inflation** (CPI, {R["cpi_months"][0]:%b %Y} - {R["cpi_months"][1]:%b %Y})')
     st.dataframe(fmt_table(real, pct_cols=real.columns), width='stretch')
     st.download_button('Download the daily values (CSV)', cum.to_csv().encode(), 'cumulative_values.csv', 'text/csv')
