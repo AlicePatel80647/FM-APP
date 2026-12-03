@@ -3,7 +3,8 @@
 Streamlit app for the 2270 Financial Modeling group assignment (Nova SBE, Moodle group **BL**: Anna Paola Bellifemine,
 Alfredo Cioffi, Lorenzo Distefano, Alice Patel, Chiara Rinaldi).
 
-**Live app:** _link added after deployment on Streamlit Community Cloud_
+**Live app:** https://fm-preservation-bl.streamlit.app  
+**Source code:** https://github.com/LoDi04/FM-APP
 
 The app backtests the portfolio described in our prospectus: six US-listed ETFs for a US client aged 50–55 who wants
 to preserve USD 5 million for the next generation over 10–15 years.
