@@ -27,22 +27,33 @@ Benchmarks: 60/40 IVV/AGG (rebalanced every January) and the S&P 500 (IVV).
 - the transaction cost per trade (0–50 bp);
 - the first year of the backtest (2012–2022; the end is always 30 Oct 2026).
 
-For each choice the app shows the cumulative performance against both benchmarks (all series start at 1), the drawdowns,
-and the performance measures of the prospectus: annualized average return, CAGR, volatility, Sharpe ratio, maximum
-drawdown, beta (not annualized), alpha, tracking error, information ratio and appraisal ratio. With the default settings
-the numbers match Tables 2 and 3 of the prospectus.
+Four ready-made scenarios (the prospectus portfolio, no speculative part, more defensive, more growth) can be applied
+from the sidebar, and one button resets everything to the prospectus settings.
+
+For each choice the app shows:
+
+- a plain-language summary of the result against the 60/40 and the S&P 500;
+- the cumulative performance against both benchmarks (all series start at 1), with returns after inflation (CPI);
+- drawdowns and stress tests: the COVID crash (19 Feb – 23 Mar 2020), the year 2022 and the worst 12 months;
+- calendar-year returns;
+- the performance measures of the prospectus: annualized average return, CAGR, volatility, Sharpe ratio, maximum
+  drawdown, beta (not annualized), alpha with t-statistic and p-values, tracking error, information ratio and appraisal
+  ratio, with a short explanation of each;
+- whether the chosen mix stays within Chhabra's (2005) conservative ranges.
+
+With the default settings the numbers match the prospectus and the notebook.
 
 ## Consistency with the notebook
 
 `engine.py` contains the functions of our notebook (`backtest`, `perf_metrics`, `cagr`, `growth`, `max_drawdown`) with
-the same parameters. The only changes are that the returns are passed as an argument instead of a global variable and
+the same parameters, plus the notebook's calculations of calendar-year returns, stress periods and real returns. The only changes are that the returns are passed as an argument instead of a global variable and
 that `backtest` accepts a rebalancing frequency. A test on synthetic prices confirmed that, with annual rebalancing,
 `engine.backtest` gives exactly the same returns, weights and turnover as the notebook's code.
 
 ## Data
 
 - ETF prices: Yahoo Finance via `yfinance`, daily, split- and distribution-adjusted (total returns, distributions reinvested).
-- Risk-free rate: 3-month Treasury bill, FRED series TB3MS (public CSV download, no API key).
+- Risk-free rate: 3-month Treasury bill, FRED series TB3MS; inflation: CPI, FRED series CPIAUCSL (public CSV download, no API key).
 
 Data are downloaded when the app starts and cached for 24 hours. No data files are stored in the repository.
 

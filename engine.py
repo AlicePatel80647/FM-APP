@@ -74,6 +74,11 @@ def load_rf():
     return fred('TB3MS') / 100 / 12
 
 
+def load_cpi():
+    '''Consumer price index (FRED CPIAUCSL, seasonally adjusted), dated at the end of each month.'''
+    return fred('CPIAUCSL')
+
+
 # ---- Portfolio construction -----------------------------------------------------------------
 def build_weights(speculative, tips, gold):
     '''Target weights from the three slider values; core equity takes the rest, split 40/30/30.'''
@@ -174,6 +179,42 @@ PCT = ['Annualized average return', 'CAGR', 'Volatility', 'Max drawdown (daily)'
        'Tracking error']
 
 
+COVID_PEAK, COVID_TROUGH = '2020-02-19', '2020-03-23'   # the strategy's worst episode in the notebook (section 5)
+
+
+def yearly_returns(cum):
+    '''Calendar-year returns from daily values (first year measured from 1 USD at the first day), as in the notebook.'''
+    ye = cum.resample('YE').last()
+    yearly = ye.pct_change()
+    yearly.iloc[0] = ye.iloc[0] - 1
+    yearly.index = yearly.index.year
+    return yearly
+
+
+def stress_table(cum):
+    '''Returns in the stress episodes of the notebook that fall inside the sample, plus the worst 12 months.'''
+    out = {}
+    if cum.index[0] <= pd.Timestamp(COVID_PEAK):
+        out['COVID crash (19 Feb - 23 Mar 2020)'] = cum.loc[COVID_TROUGH] / cum.loc[COVID_PEAK] - 1
+    if cum.index[0].year <= 2022 and cum.index[-1].year >= 2022:
+        before = cum.loc[:'2021']
+        base = before.iloc[-1] if len(before) else cum.iloc[0]
+        out['Year 2022 (inflation and rising rates)'] = cum.loc[:'2022'].iloc[-1] / base - 1
+    r12 = cum.pct_change(252)
+    out['Worst 12 months (rolling)'] = r12.min()
+    return pd.DataFrame(out).T, r12.idxmin()
+
+
+def real_returns(cum, cpi):
+    '''CAGR deflated by CPI, as in section 8 of the notebook (CPI up to the last month that ends in the sample).'''
+    day0, last = cum.index[0], cum.index[-1]
+    c0, c1 = cpi.loc[:day0].index[-1], cpi.loc[:last].index[-1]
+    months = (c1.year - c0.year) * 12 + c1.month - c0.month
+    infl = (cpi[c1] / cpi[c0]) ** (12 / months) - 1
+    nominal = cum.iloc[-1] ** (252 / (len(cum) - 1)) - 1          # = cagr of the daily returns
+    return pd.DataFrame({'Nominal CAGR': nominal, 'Inflation': infl, 'Real CAGR': (1 + nominal) / (1 + infl) - 1}), (c0, c1)
+
+
 def run(prices, rf_monthly, target, cost=COST, frequency='annual', start_year=2012):
     '''Full analysis for one set of assumptions: the strategy against the 60/40 and the S&P 500.
     The benchmarks always use the notebook's rule (rebalanced every January) and the same costs.'''
@@ -195,5 +236,7 @@ def run(prices, rf_monthly, target, cost=COST, frequency='annual', start_year=20
                          'S&P 500': perf_metrics(monthly['S&P 500'], monthly['60/40'], rf, net['S&P 500'], day0)[ROWS]})
     rel = pd.DataFrame({f'vs {b}': m[b][REL] for b in m})
     turnover = res['Strategy'][2]
+    stress, worst_end = stress_table(cum)
     return {'cum': cum, 'perf': perf, 'rel': rel, 'day0': day0, 'last': px.index[-1],
-            'turnover': turnover, 'weights': res['Strategy'][1], 'months': len(monthly)}
+            'turnover': turnover, 'weights': res['Strategy'][1], 'months': len(monthly),
+            'yearly': yearly_returns(cum), 'stress': stress, 'worst_end': worst_end}
