@@ -29,6 +29,7 @@ CUSTOM = 'Custom (set with the sliders)'
 PROSPECTUS = {'CAGR': (0.0960, 4), 'Volatility': (0.0789, 4), 'Sharpe ratio': (0.99, 2),
               'Max drawdown (daily)': (-0.2019, 4)}
 PROSPECTUS_BETA_SP500 = 0.53
+PROSPECTUS_BETA_6040 = 0.83
 
 
 # ---- Data and cached calculations ---------------------------------------------------------------
@@ -123,11 +124,12 @@ perf, rel, cum, real, stress = R['perf'], R['rel'], R['cum'], R['real'], R['stre
 period = f'{R["day0"]:%d %b %Y} - {R["last"]:%d %b %Y}'
 
 matches = (all(abs(round(perf.loc[k, 'Strategy'], d) - v) < 1e-9 for k, (v, d) in PROSPECTUS.items())
-           and abs(round(rel.loc['Beta', 'vs S&P 500'], 2) - PROSPECTUS_BETA_SP500) < 1e-9)
+           and abs(round(rel.loc['Beta', 'vs S&P 500'], 2) - PROSPECTUS_BETA_SP500) < 1e-9
+           and abs(round(rel.loc['Beta', 'vs 60/40'], 2) - PROSPECTUS_BETA_6040) < 1e-9)
 
 if is_default and matches:
     st.success('These are the prospectus settings: the numbers below match the prospectus and the notebook '
-               '(CAGR, volatility, Sharpe ratio, maximum drawdown and beta checked).')
+               '(CAGR, volatility, Sharpe ratio, maximum drawdown and both betas checked).')
 elif is_default:
     st.warning('These are the prospectus settings, but the data downloaded today differ slightly from those used '
                'for the prospectus (run of 1 Dec 2026), so some numbers may differ in the last decimal.')
@@ -137,7 +139,8 @@ else:
 
 # ---- Headline numbers ------------------------------------------------------------------------
 beta_sp = rel.loc['Beta', 'vs S&P 500']
-c1, c2, c3, c4, c5 = st.columns(5)
+beta_6040 = rel.loc['Beta', 'vs 60/40']
+c1, c2, c3, c4, c5, c6 = st.columns(6)
 c1.metric('Final value of 1 USD', f'{cum["Strategy"].iloc[-1]:.2f}',
           f'{cum["Strategy"].iloc[-1] - cum["60/40"].iloc[-1]:+.2f} vs 60/40')
 c2.metric('CAGR', f'{perf.loc["CAGR", "Strategy"]:.2%}',
@@ -149,6 +152,9 @@ c4.metric('Sharpe ratio', f'{perf.loc["Sharpe ratio", "Strategy"]:.2f}',
           f'{perf.loc["Sharpe ratio", "Strategy"] - perf.loc["Sharpe ratio", "60/40"]:+.2f} vs 60/40')
 c5.metric('Beta vs S&P 500', f'{beta_sp:.2f}', 'target < 1: met' if beta_sp < 1 else 'target < 1: missed',
           delta_color='normal' if beta_sp < 1 else 'inverse')
+c6.metric('Beta vs 60/40', f'{beta_6040:.2f}',
+          'less market risk than the 60/40' if beta_6040 < 1 else 'more market risk than the 60/40',
+          delta_color='off')
 
 # ---- Plain-language summary --------------------------------------------------------------------
 w12 = stress.loc['Worst 12 months (rolling)']
@@ -161,7 +167,8 @@ st.markdown(
     f"**{perf.loc['Volatility', 'Strategy']:.2%}** against {perf.loc['Volatility', '60/40']:.2%}, "
     f"the worst 12 months **{w12['Strategy']:.1%}** against {w12['60/40']:.1%}, and the largest fall "
     f"**{mdd['Strategy']:.1%}** against {mdd['60/40']:.1%}. Beta against the S&P 500 is {beta_sp:.2f}, "
-    f"{'below' if beta_sp < 1 else 'above'} the objective of 1.")
+    f"{'below' if beta_sp < 1 else 'above'} the objective of 1, and against the 60/40 it is {beta_6040:.2f}: "
+    f"when the 60/40 moves by 1%, the portfolio moves on average by about {beta_6040:.2f}%.")
 
 # ---- Weights and Chhabra's buckets -----------------------------------------------------------
 left, right = st.columns([3, 2])
