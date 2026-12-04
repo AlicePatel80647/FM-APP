@@ -1,7 +1,7 @@
 # Preservation portfolio – interactive backtest
 
 Streamlit app for the 2270 Financial Modeling group assignment (Nova SBE, Moodle group **BL**: Anna Paola Bellifemine,
-Alfredo Cioffi, Lorenzo Distefano, Alice Patel, Chiara Rinaldi).
+Alfredo Cioffi, Lorenzo Distefano, Anna Mauri, Alice Patel, Chiara Rinaldi).
 
 **Live app:** https://fm-preservation-bl.streamlit.app  
 **Source code:** https://github.com/LoDi04/FM-APP
